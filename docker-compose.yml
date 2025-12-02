@@ -1,0 +1,53 @@
+services:
+  postgres16:
+#    image: postgres:16
+    image: db_highload_2025_10
+    container_name: postgres16
+    hostname: postgres16-host
+    ports:
+      - "5452:5432"
+    volumes:
+      - ./:/initial_data
+#      - pgdata:/var/lib/postgresql/data
+    environment:
+      POSTGRES_PASSWORD: postgres
+    networks:
+      - bdn2
+  valkey:
+#    image: valkey/valkey-bundle
+    image: valkey/valkey:latest
+    container_name: valkey
+    hostname: valkey-host
+    ports:
+      - "6379:6379"
+    environment:
+      POSTGRES_PASSWORD: postgres
+    networks:
+      - bdn2
+  rest:
+    image: highload_2025_10
+    container_name: highload_2025_10
+    hostname: highload_2025_10-host
+    depends_on:
+      - postgres16
+    ports:
+      - "8223:8223" # fastapi
+    networks:
+      - bdn2
+    command: "/start.sh"
+    volumes:
+      - ./:/src
+    environment:
+      POSTGRES_SERVICE_SERVICE_HOST: postgres16-host
+      POSTGRES_SERVICE_SERVICE_PORT: 5432
+      POSTGRES_PASSWORD: postgres
+      ROOT_PASSWORD: root
+      db_name: test_db
+networks:
+  bdn2:
+    name: bdn2
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.25.0.0/24
